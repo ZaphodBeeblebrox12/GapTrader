@@ -1,0 +1,11 @@
+Date,Type,Top,Bottom,Size%,Filled,FillDate,DaysToFill,Touches,Notes
+2024-01-15,UP,22000,21700,1.38%,Yes,2024-01-18,3,2,Filled quickly
+2024-02-01,DOWN,21800,22100,1.36%,Yes,2024-02-06,5,3,Good resistance
+2024-03-10,UP,22500,22200,1.35%,No,,,1,Active support
+2024-04-05,DOWN,22000,22300,1.36%,Yes,2024-04-07,2,1,Fast fill
+2024-05-20,UP,23000,22700,1.32%,No,,,3,Tested multiple times
+2024-06-15,DOWN,22800,23100,1.32%,Yes,2024-06-22,7,2,Slow fill
+2024-07-10,UP,23500,23200,1.29%,No,,,0,Recent gap
+2024-08-05,DOWN,23300,23600,1.29%,No,,,2,Current resistance
+2024-09-01,UP,24000,23700,1.27%,Yes,2024-09-05,4,1,Medium fill
+2024-10-10,DOWN,23800,24100,1.26%,No,,,0,Latest gap

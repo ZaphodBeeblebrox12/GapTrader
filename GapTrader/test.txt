@@ -1,0 +1,425 @@
+import yfinance as yf
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+from datetime import datetime, timedelta
+import warnings
+warnings.filterwarnings('ignore')
+
+plt.style.use('dark_background')
+plt.rcParams['figure.figsize'] = [20, 10]
+plt.rcParams['font.size'] = 12
+
+# =================== CONFIGURATION ===================
+TICKER = "^NSEI"  # NIFTY 50
+LOOKBACK_YEARS = 1
+MIN_GAP_PERCENT = 0.2  # Minimum gap size to consider (0.2%)
+FILL_THRESHOLD = 0.8  # 80% fill considered as "filled"
+
+# =================== ULTRA SIMPLE GAP DETECTION ===================
+def detect_gaps(data):
+    """Simple gap detection that works"""
+    df = data.reset_index()
+    
+    # Ensure we have Date column
+    if 'Date' not in df.columns:
+        df['Date'] = df.index
+    
+    gaps = []
+    
+    for i in range(1, len(df)):
+        try:
+            prev_high = float(df.loc[i-1, 'High'])
+            prev_low = float(df.loc[i-1, 'Low'])
+            curr_low = float(df.loc[i, 'Low'])
+            curr_high = float(df.loc[i, 'High'])
+            curr_date = df.loc[i, 'Date']
+            
+            # Gap UP
+            if curr_low > prev_high:
+                gap_size = ((curr_low - prev_high) / prev_high) * 100
+                if gap_size >= MIN_GAP_PERCENT:
+                    gaps.append({
+                        'date': curr_date,
+                        'type': 'UP',
+                        'top': curr_low,
+                        'bottom': prev_high,
+                        'size': gap_size
+                    })
+            
+            # Gap DOWN
+            elif curr_high < prev_low:
+                gap_size = ((prev_low - curr_high) / prev_low) * 100
+                if gap_size >= MIN_GAP_PERCENT:
+                    gaps.append({
+                        'date': curr_date,
+                        'type': 'DOWN',
+                        'top': prev_low,
+                        'bottom': curr_high,
+                        'size': gap_size
+                    })
+        except:
+            continue
+    
+    if gaps:
+        gaps_df = pd.DataFrame(gaps)
+        print(f"✓ Detected {len(gaps_df)} gaps (≥{MIN_GAP_PERCENT}%)")
+        return gaps_df, df
+    else:
+        print(f"✗ No gaps ≥{MIN_GAP_PERCENT}% found")
+        return pd.DataFrame(), df
+
+# =================== SIMPLE GAP ANALYSIS ===================
+def analyze_gaps(gaps_df, price_df):
+    """Analyze gaps with fill information"""
+    if gaps_df.empty:
+        return pd.DataFrame()
+    
+    results = []
+    
+    for _, gap in gaps_df.iterrows():
+        gap_date = gap['date']
+        gap_top = gap['top']
+        gap_bottom = gap['bottom']
+        gap_type = gap['type']
+        
+        # Find gap index
+        gap_idx = -1
+        for i in range(len(price_df)):
+            if price_df.iloc[i]['Date'] == gap_date:
+                gap_idx = i
+                break
+        
+        if gap_idx == -1:
+            continue
+        
+        # Check next 60 days for fill
+        filled = False
+        fill_date = None
+        days_to_fill = None
+        max_fill = 0
+        
+        for lookahead in range(1, min(61, len(price_df) - gap_idx)):
+            idx = gap_idx + lookahead
+            row = price_df.iloc[idx]
+            close_price = float(row['Close'])
+            
+            if gap_type == 'UP':
+                if close_price <= gap_bottom:
+                    filled = True
+                    fill_date = row['Date']
+                    days_to_fill = lookahead
+                    break
+                # Track partial fill
+                low_price = float(row['Low'])
+                if low_price < gap_top:
+                    fill_pct = ((gap_top - low_price) / (gap_top - gap_bottom)) * 100
+                    if fill_pct > max_fill:
+                        max_fill = fill_pct
+            else:  # DOWN gap
+                if close_price >= gap_top:
+                    filled = True
+                    fill_date = row['Date']
+                    days_to_fill = lookahead
+                    break
+                # Track partial fill
+                high_price = float(row['High'])
+                if high_price > gap_bottom:
+                    fill_pct = ((high_price - gap_bottom) / (gap_top - gap_bottom)) * 100
+                    if fill_pct > max_fill:
+                        max_fill = fill_pct
+        
+        # Count touches
+        touches = 0
+        for i in range(gap_idx + 1, min(gap_idx + 61, len(price_df))):
+            row = price_df.iloc[i]
+            low = float(row['Low'])
+            high = float(row['High'])
+            
+            if (low <= gap_top <= high) or (low <= gap_bottom <= high):
+                touches += 1
+        
+        results.append({
+            'gap_date': gap_date,
+            'type': gap_type,
+            'top': gap_top,
+            'bottom': gap_bottom,
+            'size': gap['size'],
+            'filled': filled,
+            'fill_date': fill_date,
+            'days_to_fill': days_to_fill,
+            'max_fill_pct': max_fill,
+            'touches': touches
+        })
+    
+    return pd.DataFrame(results)
+
+# =================== VISUALIZATION ===================
+def visualize_gaps(price_df, analysis_df):
+    """Visualize gaps on price chart"""
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(20, 12), gridspec_kw={'height_ratios': [3, 1]})
+    
+    # Plot price
+    ax1.plot(price_df['Date'], price_df['Close'], 'w-', linewidth=2, alpha=0.8, label='NIFTY')
+    
+    # Plot gaps
+    if not analysis_df.empty:
+        for _, gap in analysis_df.iterrows():
+            gap_date = gap['gap_date']
+            top = gap['top']
+            bottom = gap['bottom']
+            gap_type = gap['type']
+            filled = gap['filled']
+            
+            # Colors
+            if gap_type == 'UP':
+                color = 'lime' if not filled else 'darkgreen'
+            else:
+                color = 'red' if not filled else 'darkred'
+            
+            # Determine end date
+            if filled and gap['fill_date'] is not None:
+                end_date = gap['fill_date']
+            else:
+                end_date = price_df['Date'].iloc[-1]
+            
+            # Draw gap zone
+            try:
+                # Convert dates to matplotlib format
+                from matplotlib.dates import date2num
+                start_num = date2num(pd.Timestamp(gap_date))
+                end_num = date2num(pd.Timestamp(end_date))
+                
+                rect = patches.Rectangle(
+                    (start_num, bottom),
+                    end_num - start_num,
+                    top - bottom,
+                    linewidth=1,
+                    edgecolor=color,
+                    facecolor=color,
+                    alpha=0.2
+                )
+                ax1.add_patch(rect)
+                
+                # Add label
+                mid_y = (top + bottom) / 2
+                label = f"{gap_type} {gap['size']:.1f}%"
+                if filled:
+                    label += f"\n{int(gap['days_to_fill'])}d"
+                
+                ax1.annotate(
+                    label,
+                    xy=(start_num, mid_y),
+                    xytext=(5, 0),
+                    textcoords='offset points',
+                    color=color,
+                    fontsize=9,
+                    bbox=dict(boxstyle='round,pad=0.2', facecolor='black', alpha=0.7)
+                )
+            except:
+                continue
+    
+    ax1.set_title(f'NIFTY Gap Analysis ({len(price_df)} days)', fontsize=16, fontweight='bold')
+    ax1.set_ylabel('Price', fontsize=12)
+    ax1.grid(True, alpha=0.2)
+    ax1.legend()
+    
+    # Statistics
+    if not analysis_df.empty:
+        ax2.axis('off')
+        
+        # Calculate statistics
+        total_gaps = len(analysis_df)
+        up_gaps = len(analysis_df[analysis_df['type'] == 'UP'])
+        down_gaps = len(analysis_df[analysis_df['type'] == 'DOWN'])
+        filled_gaps = len(analysis_df[analysis_df['filled'] == True])
+        active_gaps = len(analysis_df[analysis_df['filled'] == False])
+        
+        # Create summary text
+        summary = f"""
+        GAP ANALYSIS SUMMARY
+        ====================
+        Period: {price_df['Date'].iloc[0].strftime('%Y-%m-%d')} to {price_df['Date'].iloc[-1].strftime('%Y-%m-%d')}
+        Total Trading Days: {len(price_df)}
+        
+        Gap Statistics:
+        --------------
+        Total Gaps: {total_gaps}
+          • Gap Up: {up_gaps}
+          • Gap Down: {down_gaps}
+          • Filled: {filled_gaps}
+          • Active: {active_gaps}
+        
+        Gap Size:
+        ---------
+        Average: {analysis_df['size'].mean():.2f}%
+        Largest: {analysis_df['size'].max():.2f}%
+        Smallest: {analysis_df['size'].min():.2f}%
+        
+        Fill Performance:
+        -----------------
+        """
+        
+        if filled_gaps > 0:
+            avg_fill_days = analysis_df[analysis_df['filled']]['days_to_fill'].mean()
+            summary += f"Average days to fill: {avg_fill_days:.1f} days"
+        
+        ax2.text(0.05, 0.5, summary, fontsize=11, va='center', 
+                bbox=dict(boxstyle='round', facecolor='black', alpha=0.3))
+    
+    plt.tight_layout()
+    return fig
+
+# =================== PRINT RESULTS ===================
+def print_results(analysis_df):
+    """Print gap analysis results"""
+    print("\n" + "="*70)
+    print("GAP ANALYSIS RESULTS")
+    print("="*70)
+    print(f"{'No.':3s} {'Date':12s} {'Type':6s} {'Size':6s} {'Range':15s} {'Status':20s} {'Touches':8s}")
+    print("-"*70)
+    
+    for i, gap in analysis_df.iterrows():
+        # Format date safely
+        try:
+            if hasattr(gap['gap_date'], 'strftime'):
+                date_str = gap['gap_date'].strftime('%Y-%m-%d')
+            else:
+                date_str = str(gap['gap_date'])[:10]
+        except:
+            date_str = str(gap['gap_date'])[:10]
+        
+        # Format range
+        range_str = f"{int(gap['bottom'])}-{int(gap['top'])}"
+        
+        # Format status
+        if gap['filled']:
+            status = f"FILLED ({int(gap['days_to_fill'])}d)"
+        else:
+            status = f"ACTIVE ({gap['max_fill_pct']:.0f}% filled)"
+        
+        print(f"{i+1:3d}. {date_str:12s} {gap['type']:6s} {gap['size']:5.1f}% {range_str:15s} {status:20s} {gap['touches']:8d}")
+
+# =================== SAVE DATA ===================
+def save_results(analysis_df, price_df):
+    """Save analysis results to files"""
+    if analysis_df.empty:
+        return
+    
+    # Save analysis data
+    save_df = analysis_df.copy()
+    
+    # Convert dates to strings
+    save_df['gap_date_str'] = save_df['gap_date'].apply(
+        lambda x: x.strftime('%Y-%m-%d') if hasattr(x, 'strftime') else str(x)[:10]
+    )
+    
+    save_df['fill_date_str'] = save_df['fill_date'].apply(
+        lambda x: x.strftime('%Y-%m-%d') if pd.notnull(x) and hasattr(x, 'strftime') else ''
+    )
+    
+    # Select columns to save
+    cols_to_save = [
+        'gap_date_str', 'type', 'bottom', 'top', 'size',
+        'filled', 'fill_date_str', 'days_to_fill', 'max_fill_pct', 'touches'
+    ]
+    
+    save_df[cols_to_save].to_csv('nifty_gap_analysis.csv', index=False)
+    print("\n✓ Gap analysis saved to 'nifty_gap_analysis.csv'")
+    
+    # Save price data
+    price_df.to_csv('nifty_price_data.csv', index=False)
+    print("✓ Price data saved to 'nifty_price_data.csv'")
+
+# =================== MAIN FUNCTION ===================
+def main():
+    print("="*60)
+    print("NIFTY GAP ANALYSIS TOOL")
+    print("="*60)
+    
+    try:
+        # Step 1: Fetch data
+        print("\n1. Fetching NIFTY data...")
+        end_date = datetime.now()
+        start_date = end_date - timedelta(days=LOOKBACK_YEARS*365)
+        
+        data = yf.download(TICKER, start=start_date, end=end_date, progress=False)
+        print(f"✓ Fetched {len(data)} trading days")
+        
+        if data.empty:
+            print("✗ No data received")
+            return
+        
+        # Step 2: Detect gaps
+        print("\n2. Detecting gaps...")
+        gaps_df, price_df = detect_gaps(data)
+        
+        if gaps_df.empty:
+            print(f"\nNo gaps ≥{MIN_GAP_PERCENT}% found")
+            return
+        
+        # Step 3: Analyze gaps
+        print("\n3. Analyzing gaps...")
+        analysis_df = analyze_gaps(gaps_df, price_df)
+        
+        if analysis_df.empty:
+            print("No gap analysis available")
+            return
+        
+        # Step 4: Print results
+        print_results(analysis_df)
+        
+        # Step 5: Visualize
+        print("\n4. Creating visualization...")
+        fig = visualize_gaps(price_df, analysis_df)
+        
+        # Step 6: Save data
+        print("\n5. Saving data...")
+        save_results(analysis_df, price_df)
+        
+        print("\n" + "="*60)
+        print("ANALYSIS COMPLETE!")
+        print("="*60)
+        
+        # Save chart
+        plt.savefig('nifty_gap_analysis_chart.png', dpi=150, bbox_inches='tight')
+        print("✓ Chart saved as 'nifty_gap_analysis_chart.png'")
+        
+        plt.show()
+        
+    except Exception as e:
+        print(f"\n✗ Error: {str(e)}")
+        print("\nTrying alternative approach...")
+        create_manual_template()
+
+def create_manual_template():
+    """Create manual template for gap analysis"""
+    template = """Date,Type,Top,Bottom,Size%,Filled,FillDate,DaysToFill,Touches,Notes
+2024-01-15,UP,22000,21700,1.38%,Yes,2024-01-18,3,2,Filled quickly
+2024-02-01,DOWN,21800,22100,1.36%,Yes,2024-02-06,5,3,Good resistance
+2024-03-10,UP,22500,22200,1.35%,No,,,1,Active support
+2024-04-05,DOWN,22000,22300,1.36%,Yes,2024-04-07,2,1,Fast fill
+2024-05-20,UP,23000,22700,1.32%,No,,,3,Tested multiple times
+2024-06-15,DOWN,22800,23100,1.32%,Yes,2024-06-22,7,2,Slow fill
+2024-07-10,UP,23500,23200,1.29%,No,,,0,Recent gap
+2024-08-05,DOWN,23300,23600,1.29%,No,,,2,Current resistance
+2024-09-01,UP,24000,23700,1.27%,Yes,2024-09-05,4,1,Medium fill
+2024-10-10,DOWN,23800,24100,1.26%,No,,,0,Latest gap"""
+    
+    with open('manual_gaps_template.csv', 'w') as f:
+        f.write(template)
+    
+    print("\nCreated 'manual_gaps_template.csv'")
+    print("You can edit this file with actual gap data")
+    print("Then load it in Python with: pd.read_csv('manual_gaps_template.csv')")
+
+# =================== RUN SCRIPT ===================
+if __name__ == "__main__":
+    print(f"Configuration:")
+    print(f"- Ticker: {TICKER}")
+    print(f"- Lookback: {LOOKBACK_YEARS} year(s)")
+    print(f"- Min gap size: {MIN_GAP_PERCENT}%")
+    print(f"- Fill threshold: {FILL_THRESHOLD*100}%\n")
+    
+    main()

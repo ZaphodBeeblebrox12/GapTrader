@@ -1,0 +1,121 @@
+2025-12-29 21:23:45,768 - INFO - ============================================================
+2025-12-29 21:23:45,772 - INFO - PRODUCTION RENKO STRATEGY ANALYSIS
+2025-12-29 21:23:45,776 - INFO - ============================================================
+2025-12-29 21:23:45,781 - INFO - Fetching data for BTC-USD from 2025-12-09 21:23:45.781952 to 2025-12-29 21:23:45.781952
+2025-12-29 21:23:46,823 - INFO - Data fetched: 4H=119 bars, 5min=5695 bars
+2025-12-29 21:23:46,825 - INFO - Calculating indicators...
+2025-12-29 21:23:46,830 - ERROR - Execution failed: 'NoneType' object is not subscriptable
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 559, in main
+    data_4h = indicator_engine.calculate_supertrend(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 157, in calculate_supertrend
+    df['SUPERT_7_3.0'] = supertrend[f'SUPERT_{period}_{multiplier}']
+                         ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2025-12-29 21:31:00,805 - INFO - ============================================================
+2025-12-29 21:31:00,806 - INFO - PRODUCTION RENKO STRATEGY ANALYSIS
+2025-12-29 21:31:00,809 - INFO - Symbol: SPY
+2025-12-29 21:31:00,811 - INFO - ============================================================
+2025-12-29 21:31:00,814 - INFO - Fetching data...
+2025-12-29 21:31:00,816 - INFO - Fetching data for SPY from 2025-12-09 21:31:00.816842 to 2025-12-29 21:31:00.816842
+2025-12-29 21:31:02,844 - INFO - Data fetched: 4H=24 bars, 5min=917 bars
+2025-12-29 21:31:02,846 - INFO - Calculating indicators...
+2025-12-29 21:31:02,860 - ERROR - Error calculating Supertrend: Supertrend calculation returned None or empty
+2025-12-29 21:31:02,879 - INFO - Falling back to manual Supertrend calculation...
+2025-12-29 21:31:02,940 - ERROR - Execution failed: Cannot set a DataFrame with multiple columns to the single column Basic_Upper
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 183, in calculate_supertrend
+    raise ValueError("Supertrend calculation returned None or empty")
+ValueError: Supertrend calculation returned None or empty
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 766, in main
+    data_4h = indicator_engine.calculate_supertrend(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 220, in calculate_supertrend
+    return IndicatorEngine._calculate_supertrend_manual(df, period, multiplier)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 239, in _calculate_supertrend_manual
+    df['Basic_Upper'] = hl2 + (multiplier * df['ATR'])
+    ~~^^^^^^^^^^^^^^^
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\frame.py", line 4312, in __setitem__
+    self._set_item_frame_value(key, value)
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\frame.py", line 4470, in _set_item_frame_value
+    raise ValueError(
+ValueError: Cannot set a DataFrame with multiple columns to the single column Basic_Upper
+2025-12-29 21:38:41,619 - INFO - ============================================================
+2025-12-29 21:38:41,620 - INFO - PRODUCTION RENKO STRATEGY ANALYSIS
+2025-12-29 21:38:41,637 - INFO - Symbol: SPY
+2025-12-29 21:38:41,638 - INFO - ============================================================
+2025-12-29 21:38:41,730 - INFO - Fetching data...
+2025-12-29 21:38:41,752 - INFO - Fetching data for SPY from 2025-12-09 21:38:41.752854 to 2025-12-29 21:38:41.752854
+2025-12-29 21:38:44,485 - INFO - Data fetched: 4H=24 bars, 5min=918 bars
+2025-12-29 21:38:44,517 - INFO - Calculating indicators...
+2025-12-29 21:38:44,523 - ERROR - Error calculating Supertrend: Supertrend calculation returned None or empty
+2025-12-29 21:38:44,524 - INFO - Falling back to manual Supertrend calculation...
+2025-12-29 21:38:44,692 - ERROR - Execution failed: Cannot set a DataFrame with multiple columns to the single column Basic_Upper
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 183, in calculate_supertrend
+    raise ValueError("Supertrend calculation returned None or empty")
+ValueError: Supertrend calculation returned None or empty
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 766, in main
+    data_4h = indicator_engine.calculate_supertrend(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 220, in calculate_supertrend
+    return IndicatorEngine._calculate_supertrend_manual(df, period, multiplier)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 239, in _calculate_supertrend_manual
+    df['Basic_Upper'] = hl2 + (multiplier * df['ATR'])
+    ~~^^^^^^^^^^^^^^^
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\frame.py", line 4312, in __setitem__
+    self._set_item_frame_value(key, value)
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\frame.py", line 4470, in _set_item_frame_value
+    raise ValueError(
+ValueError: Cannot set a DataFrame with multiple columns to the single column Basic_Upper
+2025-12-29 22:02:12,615 - INFO - ============================================================
+2025-12-29 22:02:12,647 - INFO - PRODUCTION RENKO STRATEGY ANALYSIS
+2025-12-29 22:02:12,675 - INFO - Symbol: SPY
+2025-12-29 22:02:12,677 - INFO - ============================================================
+2025-12-29 22:02:12,680 - INFO - Fetching data...
+2025-12-29 22:02:12,684 - INFO - Fetching data for SPY from 2025-12-09 22:02:12.684851 to 2025-12-29 22:02:12.684851
+2025-12-29 22:02:13,644 - INFO - Data fetched: 4H=24 bars, 5min=923 bars
+2025-12-29 22:02:13,645 - INFO - Calculating indicators...
+2025-12-29 22:02:13,661 - ERROR - Error calculating Supertrend with ta library: cannot import name 'SuperTrendIndicator' from 'ta.trend' (C:\Users\Inder\anaconda3\Lib\site-packages\ta\trend.py)
+2025-12-29 22:02:13,676 - WARNING - Using simple trend detection as last resort
+2025-12-29 22:02:13,681 - ERROR - Execution failed: Operands are not aligned. Do `left, right = left.align(right, axis=1, copy=False)` before operating.
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 161, in calculate_supertrend
+    from ta.trend import SuperTrendIndicator
+ImportError: cannot import name 'SuperTrendIndicator' from 'ta.trend' (C:\Users\Inder\anaconda3\Lib\site-packages\ta\trend.py)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 715, in main
+    data_4h = indicator_engine.calculate_supertrend(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 188, in calculate_supertrend
+    return IndicatorEngine._calculate_supertrend_fallback(df, period, multiplier)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\users\inder\desktop\telegram\telegram new bot\gaptrader\untitled0.py", line 227, in _calculate_supertrend_fallback
+    df['Supertrend_Direction'] = np.where(df['Close'] > df['Supertrend'], 1, -1)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\ops\common.py", line 76, in new_method
+    return method(self, other)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\arraylike.py", line 56, in __gt__
+    return self._cmp_method(other, operator.gt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\frame.py", line 7919, in _cmp_method
+    self, other = self._align_for_op(other, axis, flex=False, level=None)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Inder\anaconda3\Lib\site-packages\pandas\core\frame.py", line 8227, in _align_for_op
+    raise ValueError(
+ValueError: Operands are not aligned. Do `left, right = left.align(right, axis=1, copy=False)` before operating.
